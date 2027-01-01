@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hub</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f6f3;--panel:#fff;--ink:#1d1d1f;--muted:#6b6b70;--line:#e2e2de;--soon:#a15c00;--soon-bg:#fdf3e1;
+--builds:#2e7d32;--business:#1565c0;--personal:#6f6f6f;--tools:#00796b;--hub:#7b4fbf}
+@media (prefers-color-scheme:dark){:root{--bg:#151517;--panel:#1f1f22;--ink:#ececef;--muted:#a0a0a8;--line:#34343a;--soon:#e0a040;--soon-bg:#3a2c14;
+--builds:#6cc070;--business:#6aaef0;--personal:#a3a3a3;--tools:#4db6ac;--hub:#b39ddb}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1500px;margin:0 auto;padding:16px 14px 32px}
+header{--c:var(--hub);display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--hub);border-radius:9px;padding:12px 15px;margin-bottom:12px}
+h1{font-size:19px;margin:0}
+button,input,select,textarea{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px}
+button{font-size:12px;padding:2px 10px;cursor:pointer;user-select:none}button:hover:enabled{border-color:var(--ink)}button:disabled{opacity:.45;cursor:default}
+button.on{background:var(--c);border-color:var(--c);color:var(--panel)}
+button.board{background:var(--business);border-color:var(--business);color:var(--panel);font-weight:600;flex:none;width:150px;margin-right:auto;text-align:left}button.board:hover{opacity:.8}
+button.sure{border-color:var(--soon);background:var(--soon-bg);font-weight:600}
+#strip{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+#strip:empty{display:none}
+.chip{display:inline-flex;border:1px solid var(--line);border-radius:99px;background:var(--panel);overflow:hidden}
+.chip button{border:0;border-radius:0;background:none;font-size:11px}.chip button.sure{background:var(--soon-bg)}
+.state{border-radius:99px;font-size:11px;padding:1px 8px}
+.busy{border-color:var(--business)}.idle{border-color:var(--builds)}.waiting{border-color:var(--soon);background:var(--soon-bg)}
+#filter{display:flex;gap:8px;margin-bottom:12px}#filter>*{padding:4px 8px}#name{width:280px}
+#lanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr));gap:12px;align-items:start}
+.lane{background:var(--panel);background:color-mix(in srgb,var(--c) 9%,var(--panel));border:1px solid var(--line);border-top:5px solid var(--c);border-radius:9px;padding:10px}
+.lane h2{font-size:13px;margin:0 0 6px;text-transform:uppercase;letter-spacing:.04em;color:var(--c)}
+.row{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px;padding:4px 0;border-top:1px solid var(--line)}
+header .row{border:0;padding:0}#gear{margin-right:auto;border:0;background:none;font-size:19px;line-height:1;padding:3px 6px;color:var(--muted)}#gear:hover{color:var(--ink)}.row b{flex:1;min-width:0;overflow-wrap:anywhere}.muted{color:var(--muted)}
+#error{padding:8px 12px;border:1px solid var(--soon);border-left-width:6px;border-radius:9px;background:var(--soon-bg)}
+#notes,#prompts{position:fixed;right:20px;bottom:20px;width:min(640px,calc(100% - 40px));background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:10px}
+#notes textarea{display:block;width:100%;height:55vh;margin:8px 0;padding:6px;background:var(--bg);font:13px/1.45 ui-monospace,monospace}
+#shut,#p-shut{float:right}
+#prompts{right:auto;left:20px;max-height:85vh;overflow:auto}#prompts textarea{display:block;width:100%;max-height:45vh;padding:6px;background:var(--bg)}
+#p-text{margin:8px 0 0}
+.prompts{list-style:none;margin:7px 0 0;padding:0}
+.prompts li{display:flex;align-items:baseline;gap:6px;padding:3px 0;border-top:1px solid var(--line)}
+.prompts input{align-self:flex-start;flex:none;margin:4px 0 0;accent-color:var(--builds)}
+.tid{font-size:11px;font-weight:600;color:var(--muted)}
+.prompts button{border:0;background:none;padding:0 3px;font-size:11px;color:var(--muted)}.prompts button:hover{color:var(--ink)}
+.prompts .txt{flex:1;min-width:0;font-size:13px;text-align:left;color:var(--ink);overflow-wrap:anywhere;white-space:pre-wrap;cursor:text}
+.prompts .end{align-self:stretch;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;padding-top:2px}.editing .end{padding-top:5px}.acts{display:flex;align-items:baseline;gap:6px}.tokens{font-size:11px;color:var(--muted);white-space:nowrap;padding:0 3px}
+.prompts button.save{border:1px solid var(--builds);color:var(--builds);padding:1px 8px;font-weight:600}
+.prompts button.sure{color:var(--ink);background:var(--soon-bg)}
+.ticked .txt{color:var(--muted);text-decoration:line-through}
+#p-done{margin-top:7px}#p-done summary{cursor:pointer;color:var(--muted);font-weight:600}
+#p-box{margin-top:10px;border-top:2px solid var(--line);padding-top:8px}#p-box textarea{height:110px;margin:6px 0}#p-box .body{white-space:pre-wrap;margin-top:6px}
+#models,#settings,#add,#remove{position:absolute;inset:auto;margin:0;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#models button,#settings button{display:block;width:100%;border:0;padding:4px 14px;text-align:left}:is(#models,#settings) button:is(:hover,:focus){background:var(--bg)}
+#add,#remove{width:340px;max-width:calc(100vw - 16px);padding:10px}#add>*,#remove>*{display:block;width:100%;margin:0 0 8px;padding:4px 8px}#a-out,#r-out{margin:0;padding:0;overflow-wrap:anywhere}
+#toast{position:fixed;z-index:9999;left:50%;bottom:24px;transform:translateX(-50%);max-width:90vw;background:var(--ink);color:var(--bg);padding:6px 12px;border-radius:6px;pointer-events:none}
+#toast:empty{display:none}
+</style>
+</head>
+<body><main>
+<header><h1>Hub</h1><button id="gear" title="Settings" aria-label="Settings" aria-haspopup="true">⚙&#xFE0E;</button><div id="hub" class="row"></div></header>
+<p id="error" role="alert" hidden></p>
+<div id="strip"></div>
+<div id="filter"><input id="name" type="search" placeholder="Filter by project name" aria-label="Filter by project name"><select id="cat" aria-label="Filter by category"><option value="">All categories</option></select></div>
+<div id="lanes"></div>
+<section id="notes" role="dialog" aria-label="Notes" hidden><button id="shut">close</button><b id="n-name"></b> <span id="n-out" class="muted" role="status"></span><textarea id="text" aria-label="Notes"></textarea><button id="save">Save (Ctrl+S)</button></section>
+<section id="prompts" role="dialog" aria-label="Prompts" hidden><button id="p-shut">close</button><b id="p-name"></b> <span class="muted">Prompts</span><textarea id="p-text" rows="1" maxlength="5000" placeholder="Add a prompt: Enter saves, Shift+Enter starts a new line" aria-label="Add a prompt"></textarea><ul id="p-open" class="prompts"></ul><details id="p-done"><summary></summary><ul class="prompts"></ul></details><div id="p-box" hidden></div></section>
+</main><div id="models" popover aria-label="Claude model or shell"></div>
+<div id="settings" popover aria-label="Settings"><button id="add-open">Add project</button><button id="remove-open">Remove project</button></div>
+<form id="add" popover aria-label="Add project"><input id="a-name" placeholder="Name: lowercase letters, digits, hyphens" aria-label="Name" autocomplete="off" spellcheck="false"><select id="a-cat" aria-label="Category"></select><button id="a-go"></button><p id="a-out" role="status"></p></form>
+<form id="remove" popover aria-label="Remove project"><select id="r-name" aria-label="Project"></select><button id="r-go"></button><p id="r-out" role="status"></p></form>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), CATS = ['builds', 'business', 'personal', 'tools'];
+let data = { projects: [], sessions: [] }, last = '', sure = '', sureAt, sureTimer, toastTimer, note = null, current = null, front = 1;
+let pending = '';   // the project whose Tab was just clicked. Until it is done every Tab ignores clicks: the page can move under a double click
+
+function toast(t) { $('toast').textContent = t; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').textContent = '', 4000); }
+async function call(url, body) {
+  try {
+    const r = await fetch(url, body && { method: 'POST', headers: { 'X-Hub': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    return await r.json();
+  } catch (e) { return { ok: false, error: 'The hub is not answering. Is server.py running?' }; }
+}
+async function act(b, url, body) {
+  if (b) b.disabled = true;
+  const r = await call(url, body);
+  if (b) b.disabled = false;
+  toast(r.ok ? r.out : r.error);
+  refresh();
+  return r;
+}
+function el(tag, props, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
+
+// A button that ends a session or deletes a prompt asks once, in its own text, for 6 seconds.
+const question = s => (s.state === 'unknown' ? 'State unknown, may be working. ' : '') + 'End ' + s.name + '? Yes';
+function ask(key, work) {
+  if (sure === key && Date.now() - sureAt < 600) return;   // a double click must not answer its own question
+  clearTimeout(sureTimer);
+  const show = () => { draw(); if (current) drawPrompts(); };
+  if (sure === key) { sure = ''; show(); work(); return; }
+  sure = key; sureAt = Date.now(); show();
+  sureTimer = setTimeout(() => { sure = ''; show(); }, 6000);
+}
+function closeButton(s) {
+  const key = 'chip ' + s.name, b = el('button', { textContent: '×', title: 'Close ' + s.name });
+  b.dataset.k = key;
+  if (s.state === 'busy' || s.state === 'waiting') { b.disabled = true; b.title = s.name + ' is ' + s.state; return b; }
+  if (sure === key) { b.className = 'sure'; b.textContent = question(s); }
+  b.onclick = () => ask(key, () => act(null, '/close', { session: s.name }));
+  return b;
+}
+// A project's Tab button: asks for a model or a plain shell and opens a session, closes it if it runs in tmux, or goes to its window if it runs elsewhere.
+function tabClick(p, b) {
+  if (pending) return;
+  if (!p.session) { if (p.state) tabWork(p, '/open', { project: p.name }); else pickModel(p, b); return; }
+  if (p.state === 'busy' || p.state === 'waiting') { toast(p.name + ' is ' + p.state + '; not closed'); return; }
+  ask('tab ' + p.name, () => tabWork(p, '/close', { session: p.session }));
+}
+// Opens a pop-up under its button.
+function drop(menu, b) {
+  const at = b.getBoundingClientRect();
+  menu.showPopover();
+  menu.style.top = at.bottom + scrollY + 4 + 'px';
+  menu.style.left = Math.min(at.left, document.documentElement.clientWidth - menu.offsetWidth - 8) + scrollX + 'px';
+}
+// The menu is outside the rows, so a redraw leaves it open. The browser closes it on Esc or a click elsewhere.
+function pickModel(p, b) {
+  const menu = $('models');
+  menu.replaceChildren(...['Haiku', 'Sonnet', 'Opus', 'Shell'].map(m => el('button', { textContent: m, onclick: () => {
+    menu.hidePopover();
+    if (!pending) tabWork(p, '/open', { project: p.name, model: m === 'Shell' ? undefined : m.toLowerCase() });
+  } })));
+  drop(menu, b);
+  menu.firstChild.focus({ preventScroll: true });
+}
+async function tabWork(p, url, body) {
+  pending = p.name; draw();
+  await act(null, url, body);
+  setTimeout(() => { pending = ''; draw(); }, 1000);   // outlasts a double click
+}
+// A project's name and its buttons. The hub's own go in the page header, without the name.
+function projectRow(p) {
+  const button = (textContent, title, work) => {
+    const b = el('button', { textContent, title });
+    b.dataset.k = textContent.split(' ')[0].toLowerCase() + ' ' + p.name; b.onclick = () => work(b);
+    return b;
+  };
+  const name = p.board ? button(p.name, 'Open its board in a new browser tab', () => window.open(p.board, '_blank', 'noopener')) : el('b', { textContent: p.name });
+  if (p.board) name.className = 'board';
+  const notes = button('Notes', p.notes ? 'Has notes' : 'No notes yet', () => openNotes(p.name));
+  const tab = button('Tab', p.session ? 'Close tab' : p.state ? 'Go to window' : 'Open a tab with Claude', b => tabClick(p, b));
+  const asking = !!p.session && p.state !== 'busy' && p.state !== 'waiting' && sure === 'tab ' + p.name;
+  if (asking) tab.textContent = question(p);
+  tab.className = asking ? 'sure' : p.state ? 'on' : ''; tab.disabled = pending === p.name;
+  const state = el('button', { className: 'state ' + p.state, textContent: p.state, title: 'Go to its terminal', hidden: asking || !p.state });
+  state.dataset.k = 'state ' + p.name;
+  state.onclick = () => p.session ? act(state, '/attach', { session: p.session }) : act(state, '/open', { project: p.name });
+  const chat = button('Chat', 'Open a Claude desktop chat about this project', b => act(b, '/chat', { project: p.name }));
+  const prompts = button('Pmts', p.prompts ? p.prompts + ' open prompts' : 'No open prompts', () => openPrompts(p.name));
+  for (const [b, on] of [[notes, p.notes], [prompts, p.prompts]]) b.classList.toggle('on', !!on);
+  name.hidden = asking;
+  return [name, state, notes, tab, chat, prompts];
+}
+function draw() {
+  drawForms();
+  const held = document.activeElement && document.activeElement.dataset.k;
+  // Only sessions no project row shows, such as orch's own; the rest are the status buttons in the rows.
+  const shown = new Set(data.projects.map(p => p.session));
+  $('strip').replaceChildren(...data.sessions.filter(s => !shown.has(s.name)).map(s => {
+    const go = el('button', { textContent: s.name + ' – ' + s.state, title: 'Go to its kitty tab' });
+    go.dataset.k = 'go ' + s.name; go.onclick = () => act(go, '/attach', { session: s.name });
+    return el('span', { className: 'chip ' + s.state }, go, closeButton(s));
+  }));
+  const hub = data.projects.find(p => p.category === 'hub');
+  $('hub').replaceChildren(...(hub ? projectRow(hub).slice(1) : []));
+  const text = $('name').value.trim().toLowerCase(), cat = $('cat').value;
+  $('lanes').replaceChildren(...CATS.map(c => {
+    const rows = data.projects.filter(p => p.category === c && (!cat || c === cat) && p.name.toLowerCase().includes(text)).map(p => el('div', { className: 'row' }, ...projectRow(p)));
+    const lane = el('section', { className: 'lane', hidden: !rows.length }, el('h2', { textContent: c }), ...rows);
+    lane.style.setProperty('--c', 'var(--' + c + ')');
+    return lane;
+  }));
+  if (held) { const b = [...document.querySelectorAll('[data-k]')].find(x => x.dataset.k === held); if (b) b.focus({ preventScroll: true }); }
+}
+async function refresh() {
+  const r = await call('/state');
+  $('error').hidden = r.ok; $('error').textContent = r.ok ? '' : r.error;
+  if (r.ok && JSON.stringify(r.out) !== last) { data = r.out; last = JSON.stringify(data); draw(); }
+}
+
+// Add and Remove project: two pop-ups. Their result stays in the pop-up, and both buttons can ask once.
+const addKey = () => 'add ' + $('a-name').value.trim() + ' ' + $('a-cat').value, removeKey = () => 'remove ' + $('r-name').value;
+function drawForms() {
+  const adding = sure === addKey(), removing = !!$('r-name').value && sure === removeKey();
+  $('a-go').className = adding ? 'sure' : ''; $('a-go').textContent = adding ? 'The folder exists. Add it as it is? Yes' : 'Add';
+  $('r-go').className = removing ? 'sure' : '';
+  $('r-go').textContent = removing ? 'Remove ' + $('r-name').value + ' from the list? Its folder, notes and prompts are kept. Yes' : 'Remove';
+}
+function fillRemove() {
+  $('r-name').replaceChildren(el('option', { value: '', textContent: 'Choose a project' }), ...data.projects.filter(p => p.category !== 'hub').map(p => el('option', { value: p.name, textContent: p.name })));
+}
+async function formWork(go, out, url, body) {
+  go.disabled = true; out.textContent = '';
+  const r = await call(url, body);
+  go.disabled = false;
+  if (!r.ok) out.textContent = r.error;
+  return r;
+}
+$('gear').onclick = () => { drop($('settings'), $('gear')); $('add-open').focus({ preventScroll: true }); };
+$('add-open').onclick = () => { $('settings').hidePopover(); $('a-out').textContent = ''; drawForms(); drop($('add'), $('gear')); $('a-name').focus({ preventScroll: true }); };
+$('remove-open').onclick = () => { $('settings').hidePopover(); $('r-out').textContent = ''; fillRemove(); drawForms(); drop($('remove'), $('gear')); $('r-name').focus({ preventScroll: true }); };
+$('a-name').oninput = $('a-cat').oninput = $('r-name').oninput = drawForms;
+async function addWork(existing) {
+  const key = addKey(), r = await formWork($('a-go'), $('a-out'), '/add', { name: $('a-name').value.trim(), category: $('a-cat').value, existing });
+  if (!r.ok) return;
+  if (r.out.exists) {
+    $('a-out').textContent = r.out.path + ' already exists. Nothing inside it will be changed.';
+    if (addKey() === key) { ask(key, () => {}); $('a-go').focus(); }
+    return;
+  }
+  $('a-out').textContent = 'Added: ' + r.out.path; $('a-name').value = ''; refresh();
+}
+$('add').onsubmit = e => { e.preventDefault(); if (sure === addKey()) ask(addKey(), () => addWork(true)); else addWork(false); };
+$('remove').onsubmit = e => {
+  e.preventDefault();
+  const project = $('r-name').value;
+  if (!project) { $('r-out').textContent = 'Choose a project first'; return; }
+  $('r-out').textContent = '';
+  ask(removeKey(), async () => {
+    const r = await formWork($('r-go'), $('r-out'), '/remove', { project });
+    if (!r.ok) return;
+    $('r-out').textContent = r.out; await refresh(); fillRemove(); drawForms();
+  });
+};
+
+// A panel's close button asks first when there is unsaved text. Returns what resets it.
+function closer(b, dirty, shut) {
+  let timer;
+  const calm = () => { clearTimeout(timer); b.className = ''; b.textContent = 'close'; };
+  b.onclick = () => {
+    if (dirty() && b.className !== 'sure') { b.className = 'sure'; b.textContent = 'Discard unsaved text? Yes'; timer = setTimeout(calm, 6000); return; }
+    calm(); shut();
+  };
+  return calm;
+}
+function focusRow(key) { const b = document.querySelector('[data-k="' + CSS.escape(key) + '"]'); if (b) b.focus(); }
+function raise(panel) { panel.hidden = false; panel.style.zIndex = ++front; }
+
+// Notes: one panel, one project at a time. `note` is the project it shows and its text as last saved.
+const dirty = () => note && !$('text').disabled && $('text').value !== note.saved;
+async function openNotes(name) {
+  if (note && note.name === name && !$('text').disabled) { $('text').focus(); return; }
+  if (dirty()) { toast('Save or close the notes for ' + note.name + ' first'); $('text').focus(); return; }
+  const n = note = { name, saved: '' };
+  calm(); raise($('notes')); $('n-name').textContent = name; $('n-out').textContent = 'Loading…';
+  $('text').value = ''; $('text').disabled = $('save').disabled = true;
+  const r = await call('/notes?project=' + encodeURIComponent(name));
+  if (note !== n) return;   // another project's notes were opened meanwhile
+  if (!r.ok) { $('n-out').textContent = r.error; return; }   // stays disabled: a save would replace text never seen
+  $('text').value = r.out; n.saved = $('text').value; $('n-out').textContent = '';
+  $('text').disabled = $('save').disabled = false; $('text').focus();
+}
+$('text').oninput = () => $('n-out').textContent = dirty() ? 'Unsaved changes' : '';
+$('save').onclick = async () => {
+  if ($('text').disabled) return;
+  const n = note, text = $('text').value, r = await act($('save'), '/notes', { project: n.name, text });
+  if (r.ok) n.saved = text;
+  if (note === n) $('n-out').textContent = r.ok ? (dirty() ? 'Unsaved changes' : '') : 'Not saved: ' + r.error;
+};
+$('text').onkeydown = e => { if (e.key === 's' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('save').click(); } };
+const calm = closer($('shut'), dirty, () => { const n = note; $('notes').hidden = true; note = null; focusRow('notes ' + n.name); });
+// Esc is the close button of the panel in use, or of the front one when neither has the focus. In a prompt being edited it only cancels the edit.
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || document.querySelector(':popover-open') || e.repeat || e.isComposing || (current && current.edit && current.edit.input === e.target)) return;
+  const open = [$('notes'), $('prompts')].filter(p => !p.hidden).sort((a, b) => b.style.zIndex - a.style.zIndex);
+  const panel = open.find(p => p.contains(e.target)) || open[0];
+  if (panel) $(panel.id === 'notes' ? 'shut' : 'p-shut').click();
+}, true);
+addEventListener('beforeunload', e => { if (dirty() || promptsDirty()) e.preventDefault(); });
+
+// Prompts: one panel, one project at a time. `current` holds its prompts, the text being edited and the send or details box.
+const promptsDirty = () => current && !!($('p-text').value.trim() || (current.edit && current.edit.input.value !== current.edit.text) || boxDirty());
+const boxDirty = () => current.box && current.box.field && current.box.field.value !== current.box.text;
+async function openPrompts(name) {
+  if (promptsDirty()) { raise($('prompts')); toast('Finish or close the prompts for ' + current.name + ' first'); return; }
+  const n = current = { name, prompts: [], edit: null, box: null };
+  calmPrompts(); raise($('prompts')); $('p-name').textContent = name; $('p-text').value = ''; grow($('p-text')); $('p-text').disabled = true; $('p-done').open = false;
+  setBox(null); drawPrompts();
+  const r = await call('/prompts?project=' + encodeURIComponent(name));
+  if (current !== n) return;
+  if (!r.ok) { toast(r.error); return; }
+  n.prompts = r.out; drawPrompts(); $('p-text').disabled = false; $('p-text').focus();
+}
+const calmPrompts = closer($('p-shut'), promptsDirty, () => { const n = current; $('prompts').hidden = true; current = null; focusRow('pmts ' + n.name); });
+async function change(n, body) {
+  const r = await call('/prompts', { project: n.name, ...body });
+  if (r.ok) n.prompts = r.out; else toast(r.error);
+  refresh();
+  return r.ok;
+}
+// A text field as high as its text. Enter saves, Shift+Enter starts a new line.
+function grow(f) { f.style.height = 'auto'; f.style.height = f.scrollHeight + 2 + 'px'; }
+const saves = e => { if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return false; e.preventDefault(); return true; };
+$('p-text').oninput = () => grow($('p-text'));
+$('p-text').onkeydown = async e => {
+  if (!saves(e) || !$('p-text').value.trim()) return;
+  const n = current, text = $('p-text').value;
+  $('p-text').disabled = true;
+  const ok = await change(n, { text });
+  if (current !== n) return;
+  if (ok) { $('p-text').value = ''; grow($('p-text')); }
+  $('p-text').disabled = false; $('p-text').focus(); drawPrompts();
+};
+// An estimate: Opus 5.6 used one token per 3 characters on a set of real prompts.
+const tokens = text => Math.ceil(text.length / 3);
+function drawPrompts() {
+  const n = current, held = document.activeElement;
+  const row = t => {
+    const tick = el('input', { type: 'checkbox', checked: t.done, title: t.done ? 'Open again' : 'Done' });
+    tick.setAttribute('aria-label', t.id + ' done');
+    tick.onchange = async () => { tick.disabled = true; await change(n, { id: t.id, done: tick.checked }); if (current === n) drawPrompts(); };
+    const editing = n.edit && n.edit.id === t.id;
+    const text = editing ? n.edit.input : el('button', { className: 'txt', textContent: t.text, title: 'Edit', onclick: () => editTask(t) });
+    const acts = el('div', { className: 'acts' });
+    const li = el('li', { className: (t.done ? 'ticked' : '') + (editing ? ' editing' : '') }, tick, el('span', { className: 'tid', textContent: t.id }), text);
+    if (editing) acts.append(
+      el('button', { className: 'save', textContent: 'save', title: 'Save (Enter)', onclick: n.edit.save }),
+      el('button', { textContent: 'cancel', title: 'Cancel the edit (Esc)', onclick: n.edit.cancel }));
+    else if (!t.done) acts.append(
+      el('button', { textContent: 'copy', title: 'Copy: ' + t.copy, onclick: () => navigator.clipboard.writeText(t.copy).then(() => toast('Copied the command for ' + t.id), () => toast('Copy failed')) }),
+      el('button', { textContent: 'send', title: 'Send to ' + n.name, onclick: () => sendBox(t.send) }),
+      el('button', { textContent: 'details', title: 'Explain this (Sonnet, read-only)', onclick: () => detailsBox(t) }));
+    const key = 'delete ' + n.name + ' ' + t.id, del = el('button', { textContent: 'delete', title: 'Delete this prompt for good' });
+    if (sure === key) { del.className = 'sure'; del.textContent = 'Delete ' + t.id + '? Yes'; }
+    del.dataset.k = key;
+    del.onclick = () => ask(key, async () => {
+      if (await change(n, { id: t.id, delete: true }) && n.edit && n.edit.id === t.id) n.edit = null;
+      if (current === n) drawPrompts();
+    });
+    acts.append(del);
+    li.append(el('div', { className: 'end' }, acts, el('span', { className: 'tokens', textContent: '~' + tokens(t.text).toLocaleString('en-GB') + ' tokens', title: 'Estimate: about 3 characters per token' })));
+    return li;
+  };
+  const done = n.prompts.filter(t => t.done);
+  $('p-open').replaceChildren(...n.prompts.filter(t => !t.done).map(row));
+  $('p-done').hidden = !done.length;
+  $('p-done').firstChild.textContent = done.length + ' done';
+  $('p-done').lastChild.replaceChildren(...done.map(row));
+  if (n.edit && held === n.edit.input) held.focus();
+  else if (held && held.dataset.k) focusRow(held.dataset.k);
+}
+function editTask(t) {
+  const n = current;
+  if (n.edit && n.edit.input.value !== n.edit.text) { toast('Save ' + n.edit.id + ' (Enter) or cancel it (Esc) first'); n.edit.input.focus(); return; }
+  const input = el('textarea', { value: t.text, maxLength: 5000, rows: 1, title: 'Enter saves, Shift+Enter starts a new line, Esc cancels', oninput: () => grow(input) });
+  input.setAttribute('aria-label', 'Text of ' + t.id);
+  const cancel = () => { n.edit = null; drawPrompts(); };
+  const save = async () => {
+    if (input.disabled) return;
+    input.disabled = true;
+    const ok = await change(n, { id: t.id, text: input.value });
+    input.disabled = false;
+    if (ok) n.edit = null;
+    if (current === n) { drawPrompts(); if (!ok) input.focus(); }
+  };
+  n.edit = { id: t.id, text: t.text, input, save, cancel };
+  input.onkeydown = e => { if (e.key === 'Escape') cancel(); else if (saves(e)) save(); };
+  drawPrompts(); grow(input); input.focus();
+}
+// The box under the list: what is sent, or what Sonnet answered. A new one never replaces text being edited.
+function setBox(box, ...parts) {
+  if (box && boxDirty()) { toast('Send or close the text below first'); current.box.field.focus(); return false; }
+  current.box = box; $('p-box').hidden = !box;
+  $('p-box').replaceChildren(...parts);
+  if (box) { $('p-box').prepend(el('button', { textContent: 'close', style: 'float:right', onclick: () => setBox(null) })); $('p-box').scrollIntoView({ block: 'nearest' }); }
+  return true;
+}
+function sendBox(text) {
+  const n = current, field = el('textarea', { value: text }), go = el('button', { textContent: 'Send (Ctrl+Enter)' }), out = el('span', { className: 'muted' }), box = { field, text };
+  field.setAttribute('aria-label', 'Text to send'); out.setAttribute('role', 'status');
+  if (!setBox(box, 'Send to ', el('b', { textContent: n.name }), field, go, ' ', out)) return;
+  field.focus();
+  field.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) go.click(); };
+  go.onclick = async () => {
+    go.disabled = field.disabled = true; out.textContent = 'Sending…';
+    const r = await call('/send', { project: n.name, text: field.value });
+    go.disabled = field.disabled = false; out.textContent = r.ok ? '' : 'Not sent: ' + r.error;
+    if (r.ok || current !== n || n.box !== box) toast(r.ok ? r.out : 'Not sent: ' + r.error);
+    if (r.ok && current === n && n.box === box) { box.text = field.value; setBox(null); }
+  };
+}
+async function detailsBox(t) {
+  const n = current, box = {}, body = el('div', { className: 'body', textContent: 'Asking Sonnet (about 30 seconds)…' });
+  let notes = '';
+  body.setAttribute('role', 'status');
+  const more = el('button', { textContent: 'send…', onclick: () => sendBox(t.send + (notes && '\n\nSteps drafted by Sonnet from the project files. Check them before acting:\n' + notes)) });
+  const chat = el('button', { textContent: 'Chat', title: 'Open a Claude desktop chat to discuss and improve this', onclick: () => act(chat, '/chat', { project: n.name, prompt: t.id, notes }) });
+  if (!setBox(box, more, ' ', chat, el('div', { className: 'muted', textContent: t.id + ' ' + t.text }), body)) return;
+  const r = await call('/details', { project: n.name, id: t.id });
+  if (n.box !== box) return;
+  if (!r.ok) { body.textContent = 'Failed: ' + r.error; return; }
+  notes = r.out; body.textContent = notes;
+  body.innerHTML = body.innerHTML.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+}
+
+$('a-cat').append(...CATS.map(c => el('option', { value: c, textContent: c })));
+$('cat').append(...CATS.map(c => el('option', { value: c, textContent: c })));
+for (const id of ['name', 'cat']) {
+  $(id).value = sessionStorage.getItem(id) || '';
+  $(id).addEventListener('input', () => { sessionStorage.setItem(id, $(id).value); draw(); });
+}
+refresh(); setInterval(() => { if (!document.hidden) refresh(); }, 5000);
+</script>
+</body>
+</html>

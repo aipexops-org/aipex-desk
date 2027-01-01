@@ -1,0 +1,5 @@
+[
+  {"name": "garden-planner", "path": "/home/you/Projects/garden-planner", "category": "builds"},
+  {"name": "book-club", "path": "/home/you/Projects/book-club", "category": "personal"},
+  {"name": "invoice-template", "path": "/home/you/Projects/invoice-template", "category": "business"}
+]

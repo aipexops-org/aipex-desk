@@ -1,0 +1,16 @@
+[Unit]
+Description=AIPEX Desk on http://127.0.0.1:8789
+# Starts once the desktop has given systemd its environment (display, PATH), and again at each login.
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/python3 %h/Projects/aipex-desk/server.py
+Restart=on-failure
+RestartSec=3
+# Only server.py is stopped: tmux, Claude and the desktop app opened from the hub keep running.
+KillMode=process
+OOMPolicy=continue
+
+[Install]
+WantedBy=graphical-session.target

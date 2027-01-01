@@ -1,0 +1,1 @@
+Notes are plain text. This file is notes/garden-planner.txt in the data folder.

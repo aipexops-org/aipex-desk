@@ -1,0 +1,6 @@
+{
+  "uuid": "hub-focus@local",
+  "name": "Hub focus",
+  "description": "Lets the hub bring a kitty window to the front",
+  "shell-version": ["51"]
+}
